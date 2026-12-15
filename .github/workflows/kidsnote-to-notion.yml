@@ -1,6 +1,6 @@
 # Kidsnote → Notion mirror
 #
-# Runs on a 6h cron. Each run logs in to kidsnote with KIDSNOTE_USERNAME /
+# Scheduled daily at 16:00 Asia/Seoul. Each run logs in to kidsnote with KIDSNOTE_USERNAME /
 # KIDSNOTE_PASSWORD through the same JSON API the web login page uses, so
 # there is no cookie to refresh. KIDSNOTE_SESSION_COOKIE (a `sessionid`
 # copied from a browser, valid 14 days after login) is only a fallback for
@@ -106,14 +106,9 @@ on:
   # script tracks elapsed time and exits cleanly at 5h30m so the next
   # cron run can pick up via dedup. Once the backup is complete each
   # cron run finishes in ~1-2 minutes (no new alimnotas to process).
-  # 2026-05-25: cron interval widened 4h → 6h. Each cycle does ~5h work
-  # (publish loop + dashboards within the 6h GHA cap). At 4h interval,
-  # consecutive cycles queued up and the older ones got auto-cancelled —
-  # losing in-flight Notion commits and confusing operators ("backup
-  # stopped at date X"). At 6h interval, each cycle has time to drain
-  # before the next one fires.
+  # 07:00 UTC = 16:00 Asia/Seoul every day.
   schedule:
-    - cron: "37 */6 * * *"
+    - cron: "0 7 * * *"
 
 permissions:
   contents: read
