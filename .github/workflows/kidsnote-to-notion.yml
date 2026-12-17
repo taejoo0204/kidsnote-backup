@@ -1,6 +1,6 @@
 # Kidsnote → Notion mirror
 #
-# Scheduled daily at 16:00 Asia/Seoul. Each run logs in to kidsnote with KIDSNOTE_USERNAME /
+# Scheduled daily at 16:00, 16:23 and 20:23 Asia/Seoul. Each run logs in to kidsnote with KIDSNOTE_USERNAME /
 # KIDSNOTE_PASSWORD through the same JSON API the web login page uses, so
 # there is no cookie to refresh. KIDSNOTE_SESSION_COOKIE (a `sessionid`
 # copied from a browser, valid 14 days after login) is only a fallback for
@@ -99,16 +99,11 @@ on:
       # were removed at the same time as use_ai_features for the same
       # single-source-of-truth reason — the cron path never had access
       # to them anyway, so keeping them as inputs was misleading.
-  # Auto-resume: a 1-year backfill can take 18-30 hours of compute,
-  # but a GitHub-hosted runner caps a single job at 6 hours. Without
-  # cron, the user would have to manually re-trigger after every cap.
-  # With this schedule the workflow self-resumes every 4 hours; the
-  # script tracks elapsed time and exits cleanly at 5h30m so the next
-  # cron run can pick up via dedup. Once the backup is complete each
-  # cron run finishes in ~1-2 minutes (no new alimnotas to process).
-  # 07:00 UTC = 16:00 Asia/Seoul every day.
+  # UTC. Keep the requested 16:00 KST run. Off-hour checks cover
+  # delayed schedules and late posts. Existing Notion IDs are skipped.
   schedule:
     - cron: "0 7 * * *"
+    - cron: "23 7,11 * * *"
 
 permissions:
   contents: read
