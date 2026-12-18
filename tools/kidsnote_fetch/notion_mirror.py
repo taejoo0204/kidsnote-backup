@@ -2471,6 +2471,7 @@ class NotionMirror:
         images_failed = 0
         for img in report.get("attached_images") or []:
             if not isinstance(img, dict):
+                images_failed += 1
                 continue
             url = (
                 img.get("original")
@@ -2482,19 +2483,21 @@ class NotionMirror:
                 images_failed += 1
                 continue
             try:
-                resp = kidsnote_sess.get(url, timeout=120)
+                resp = kidsnote_sess.get(url, timeout=(6, 60))
                 resp.raise_for_status()
                 raw_bytes = resp.content
             except Exception as e:
-                _LOGGER.warning("photo download failed (%s): %s", _safe_url(url), e)
-                images_failed += 1
-                continue
+                # Never log signed URLs or create an incomplete page that would be skipped later.
+                raise RuntimeError(f"Report photo download failed ({type(e).__name__}); retry sync") from None
             hint = img.get("original_file_name") or f"image_{img.get('id', 'x')}.jpg"
             fid = self._upload_one_image(raw_bytes, hint)
             if fid:
                 image_upload_ids.append(fid)
             else:
                 images_failed += 1
+
+        if images_failed:
+            raise RuntimeError(f"Report has {images_failed} missing photo(s); retry sync")
 
         # Videos: kidsnote stores it as a single object (or None / list of 1).
         # Notion's per-file cap (5 MiB free) applies; over-cap videos are skipped.
