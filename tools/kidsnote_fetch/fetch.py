@@ -887,6 +887,7 @@ def main(argv: list[str] | None = None) -> int:
                      len(reports), total_new_files, args.backup_root)
 
     # Accumulator for attachment counts (across all kinds).
+    report_failures = 0
     publish_results: list[dict[str, Any]] = []
 
     # ---- helper: publish a batch of items via the given publish method ----
@@ -895,6 +896,7 @@ def main(argv: list[str] | None = None) -> int:
         publish_fn: Any,
         kind_label: str,
     ) -> None:
+        nonlocal report_failures
         # `publish_fn` is mirror.publish_notice / publish_album / publish_menu.
         # Dedup against the same skip_ids set (Report ID is shared column).
         to_pub = [x for x in items if int(x.get("id", 0)) not in skip_ids]
@@ -957,6 +959,8 @@ def main(argv: list[str] | None = None) -> int:
             "%s mirror DONE: %d new pages, %d already existed, %d failed",
             kind_label, pub, already, fail,
         )
+        if kind_label.startswith("Report "):
+            report_failures += fail
 
     # ---- Find center_id once for notice + menu sync ----
     enr = target.get("enrollment")
@@ -1473,6 +1477,9 @@ def main(argv: list[str] | None = None) -> int:
         (time.monotonic() - _START_TIME) / 3600,
         len(publish_results),
     )
+    if report_failures:
+        _LOGGER.error("%d report(s) still need retry", report_failures)
+        return 1
     return 0
 
 
